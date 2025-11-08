@@ -7,23 +7,62 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final _emailController = TextEditingController();
   final _passController = TextEditingController();
   bool _obscure = true;
+  bool _isLoading = false;
 
-  void _handleLogin() {
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 900),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+        );
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _emailController.dispose();
+    _passController.dispose();
+    super.dispose();
+  }
+
+  void _handleLogin() async {
     final email = _emailController.text.trim();
     final pass = _passController.text.trim();
     if (email.isEmpty || pass.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Isi email/NPM dan password terlebih dahulu.'),
+        SnackBar(
+          content: const Text('Isi email/NPM dan password terlebih dahulu.'),
+          backgroundColor: const Color(0xFF1E40FF),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       );
       return;
     }
 
+    setState(() => _isLoading = true);
+    await Future.delayed(const Duration(seconds: 2));
+
+    setState(() => _isLoading = false);
     Navigator.pushReplacementNamed(
       context,
       '/dashboard',
@@ -37,206 +76,304 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryColor = Color(0xFF8C00FF); // Ungu neon
-    const Color accentColor = Color(0xFFFF6EC7); // Pink fuchsia
+    // 🎨 Warna khas Gen Z Sinauin Aja
+    const Color primaryColor = Color(0xFF1E40FF); // Electric Blue
+    const Color accentColor = Color(0xFFD6FF00); // Neon Lime
+    const Color darkText = Color(0xFF0D0D0D);
+    const Color background = Color(0xFFF9FAFB);
 
     return Scaffold(
+      backgroundColor: background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-          child: Column(
-            children: [
-              // ✅ Logo + App Title (diperbesar lagi)
-              Row(
-                crossAxisAlignment:
-                    CrossAxisAlignment.center, // Memastikan alignment vertikal
-                children: [
-                  Image.asset(
-                    'assets/logo.png',
-                    width: 56, // Ukuran yang lebih proporsional
-                    height: 56,
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(width: 16), // Spacing yang lebih baik
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment
-                        .center, // Memastikan alignment vertikal
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Sinauin Aja',
-                        style: TextStyle(
-                          fontSize: 24, // Ukuran font yang sesuai dengan logo
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 4), // Spacing yang lebih baik
-                      Text(
-                        'Belajar makin gampang, kapan saja.',
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 28),
-
-              // ✅ Banner / Logo Tengah diperbesar
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(
-                    colors: [primaryColor, accentColor],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 18,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(20),
-                child: Column(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: Column(
+              children: [
+                // 🧠 Header Brand Sinauin Aja
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Image.asset(
-                      'assets/logo.png',
-                      height: 280, // Diperbesar lagi
-                      width:
-                          280, // Menambahkan width untuk memastikan aspek ratio
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(height: 20), // Spacing yang lebih besar
-                    const Text(
-                      'Selamat Datang di Sinauin Aja',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: accentColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        'assets/logo.png',
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Platform Belajar Khusus Codingan — materi, latihan, dan profil.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // ✅ Form Input
-              Container(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: _emailController,
-                      decoration: const InputDecoration(
-                        hintText: 'Email atau NPM',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _passController,
-                      obscureText: _obscure,
-                      decoration: InputDecoration(
-                        hintText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: GestureDetector(
-                          onTap: () => setState(() => _obscure = !_obscure),
-                          child: Icon(
-                            _obscure ? Icons.visibility_off : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // ✅ Button Login dengan gradasi
-                    ElevatedButton(
-                      onPressed: _handleLogin,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        shadowColor: Colors.transparent,
-                      ),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [primaryColor, accentColor],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Container(
-                          alignment: Alignment.center,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.login, color: Colors.white, size: 18),
-                              SizedBox(width: 8),
-                              Text(
-                                'Masuk',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Atau lanjutkan dengan akun lain',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 8),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    const SizedBox(width: 20),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.g_mobiledata),
-                          label: const Text('Google'),
+                        Text(
+                          'Sinauin Aja',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: primaryColor,
+                            fontFamily: 'Poppins',
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.apple),
-                          label: const Text('Apple'),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Belajar makin gampang, kapan saja.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: darkText.withOpacity(0.6),
+                            fontFamily: 'Poppins',
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
-              ),
 
-              const SizedBox(height: 24),
-              const Text(
-                'Versi Demo • Sinauin Aja',
-                style: TextStyle(color: Colors.grey, fontSize: 12),
-              ),
-            ],
+                const SizedBox(height: 32),
+
+                // 🔵 Banner
+                Container(
+                  width: double.infinity,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    color: primaryColor,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        right: -40,
+                        top: -30,
+                        child: Icon(
+                          Icons.auto_awesome,
+                          size: 150,
+                          color: accentColor.withOpacity(0.1),
+                        ),
+                      ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            'assets/logo2.png',
+                            height: 100,
+                            width: 100,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Selamat Datang di Sinauin Aja',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Platform belajar coding, latihan, dan presensi.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white.withOpacity(0.85),
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // 🧩 Form Login
+                SlideTransition(
+                  position: _slideAnimation,
+                  child: Card(
+                    elevation: 8,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          // Email
+                          TextField(
+                            controller: _emailController,
+                            decoration: InputDecoration(
+                              hintText: 'Email atau NPM',
+                              prefixIcon: const Icon(Icons.person_outline),
+                              prefixIconColor: primaryColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: primaryColor,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Password
+                          TextField(
+                            controller: _passController,
+                            obscureText: _obscure,
+                            decoration: InputDecoration(
+                              hintText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              prefixIconColor: primaryColor,
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  color: primaryColor,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: primaryColor,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Button Login
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _handleLogin,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                elevation: 5,
+                              ),
+                              child: _isLoading
+                                  ? const CircularProgressIndicator(
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Masuk',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // Login alternatif
+                          Text(
+                            'Atau lanjutkan dengan',
+                            style: TextStyle(
+                              color: darkText.withOpacity(0.6),
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _socialButton(
+                                Icons.g_mobiledata,
+                                'Google',
+                                Colors.red,
+                              ),
+                              const SizedBox(width: 16),
+                              _socialButton(Icons.apple, 'Apple', Colors.black),
+                            ],
+                          ),
+
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Belum punya akun?',
+                                style: TextStyle(
+                                  color: darkText.withOpacity(0.6),
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {},
+                                child: Text(
+                                  'Daftar Sekarang',
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Poppins',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+                Text(
+                  'Versi Demo • Sinauin Aja',
+                  style: TextStyle(
+                    color: darkText.withOpacity(0.4),
+                    fontSize: 12,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _socialButton(IconData icon, String label, Color color) {
+    return OutlinedButton.icon(
+      onPressed: () {},
+      icon: Icon(icon, color: color),
+      label: Text(
+        label,
+        style: const TextStyle(fontFamily: 'Poppins', color: Color(0xFF1E40FF)),
+      ),
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(color: const Color(0xFF1E40FF).withOpacity(0.3)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
